@@ -53,8 +53,8 @@
     <header class="nav">
       <a href="#top" class="brand"><img :src="asset('/favicon.png')" alt="" class="mark" />{{ brand.name }}<span>{{ brand.latin }}</span></a>
       <nav>
-        <a href="#teas">茶款</a>
         <a href="#menu">茶單</a>
+        <a :href="`#${teas[0].id}`">茶款</a>
         <a href="#story">關於</a>
         <a href="#brew">怎麼泡</a>
         <a href="#contact" class="nav-cta">詢問</a>
@@ -80,7 +80,7 @@
           <p class="lede rv" style="--d: 160ms">
             <template v-for="(line, i) in hero.lede" :key="i">{{ line }}<br v-if="i < hero.lede.length - 1" /></template>
           </p>
-          <a href="#teas" class="cue rv" style="--d: 240ms"><i></i>{{ hero.cta }}</a>
+          <a href="#intro" class="cue rv" style="--d: 240ms"><i></i>{{ hero.cta }}</a>
         </div>
         <p class="verse" :aria-label="`${hero.verse}。${hero.verseSource}`">
           {{ hero.verse }}<small>{{ hero.verseSource }}</small>
@@ -89,7 +89,7 @@
       </section>
 
       <!-- Intro -->
-      <section id="teas" class="stop intro" data-stop>
+      <section id="intro" class="stop intro" data-stop>
         <div class="intro-copy scrim">
           <p v-if="intro.eyebrow" class="eyebrow rv">{{ intro.eyebrow }}</p>
           <h2 class="rv" style="--d: 80ms">
@@ -98,6 +98,36 @@
           <p class="rv" style="--d: 160ms">
             <template v-for="(line, i) in intro.note" :key="i">{{ line }}<br v-if="i < intro.note.length - 1" /></template>
           </p>
+        </div>
+      </section>
+
+      <!-- 茶單：一張手寫的紙 -->
+      <section id="menu" class="stop menu" data-stop>
+        <div class="sheet-wrap rv">
+          <div class="sheet">
+            <div class="sheet-inner">
+              <div class="col head">
+                <span class="shop">{{ menu.shop }}</span>
+                <span class="ttl">{{ menu.title }}</span>
+              </div>
+              <a v-for="tea in teas" :key="tea.id" :href="`#${tea.id}`" class="col item">
+                <span class="n">{{ tea.name }}</span>
+                <span class="dose">
+                  <span>{{ tea.kind }}</span>
+                  <span v-if="tea.price">{{ selling.unit + capital(tea.price) }}</span>
+                  <span v-else>{{ tea.bag ? menu.leafAsk : menu.ask }}</span>
+                  <span v-if="tea.bag">{{ tea.bag.menuUnit + capital(tea.bag.price) }}</span>
+                </span>
+                <span class="num" v-if="tea.price || tea.bag">NT$ {{ (tea.price || tea.bag.price).toLocaleString() }}</span>
+              </a>
+              <div class="col sign">
+                <span>{{ menu.closing }}</span>
+                <span class="by">{{ menu.sign }}</span>
+                <i class="stamp">{{ menu.stamp }}</i>
+              </div>
+            </div>
+          </div>
+          <p class="sheet-note">{{ menu.lede }}</p>
         </div>
       </section>
 
@@ -174,36 +204,6 @@
             <p>{{ inquiry.hint }}</p>
           </div>
         </article>
-      </section>
-
-      <!-- 茶單：一張手寫的紙 -->
-      <section id="menu" class="stop menu" data-stop>
-        <div class="sheet-wrap rv">
-          <div class="sheet">
-            <div class="sheet-inner">
-              <div class="col head">
-                <span class="shop">{{ menu.shop }}</span>
-                <span class="ttl">{{ menu.title }}</span>
-              </div>
-              <a v-for="tea in teas" :key="tea.id" :href="`#${tea.id}`" class="col item">
-                <span class="n">{{ tea.name }}</span>
-                <span class="dose">
-                  <span>{{ tea.kind }}</span>
-                  <span v-if="tea.price">{{ selling.unit + capital(tea.price) }}</span>
-                  <span v-else>{{ tea.bag ? menu.leafAsk : menu.ask }}</span>
-                  <span v-if="tea.bag">{{ tea.bag.menuUnit + capital(tea.bag.price) }}</span>
-                </span>
-                <span class="num" v-if="tea.price || tea.bag">NT$ {{ (tea.price || tea.bag.price).toLocaleString() }}</span>
-              </a>
-              <div class="col sign">
-                <span>{{ menu.closing }}</span>
-                <span class="by">{{ menu.sign }}</span>
-                <i class="stamp">{{ menu.stamp }}</i>
-              </div>
-            </div>
-          </div>
-          <p class="sheet-note">{{ menu.lede }}</p>
-        </div>
       </section>
 
       <!-- Story：左邊讀故事，右邊一扇圓窗看麒麟潭 -->
@@ -425,13 +425,14 @@ const NIGHT = sky('#0E1424', '#2A3048', '#232B42', '#080B14', '#1A2036')
 const stops = [
   { ...DAWN, sun: '#EAD9A0', alt: 0.3, veil: 0, mistAmt: 0.75, d: { xf: 0.42, sy: 0.24, sr: 0.055 }, m: { xf: 0.4, sy: 0.3, sr: 0.045 } },
   { ...DAWN, sun: '#EAD9A0', alt: 0.35, veil: 0.08, mistAmt: 0.85, d: { xf: 0, sy: 0.33, sr: 0.04 }, m: { xf: 0, sy: 0.34, sr: 0.035 } },
+  // 茶單：晨光裡的一張紙
+  { ...DAWN, sun: '#EAD9A0', alt: 0.35, veil: 0.24, mistAmt: 0.85, d: { xf: 0.7, sy: 0.3, sr: 0.035 }, m: { xf: 0.55, sy: 0.38, sr: 0.03 } },
   ...teas.map((t, i) => ({
     ...DAY[i], sun: t.look.liquor, tea: i, id: t.id,
     alt: 0.3 + i * 0.05, veil: 0.05, mistAmt: 0.7,
     d: { xf: i % 2 ? -0.45 : 0.45, sy: 0.19, sr: 0.18 },
     m: { xf: 0, sy: 0.28, sr: 0.12 },
   })),
-  { ...EVENING, sun: '#D9A066', alt: 0.5, veil: 0.28, mistAmt: 0.9, d: { xf: 0.7, sy: 0.3, sr: 0.035 }, m: { xf: 0.55, sy: 0.38, sr: 0.03 } },
   { ...DUSK, sun: '#E9A27C', alt: 0.45, veil: 0.42, mistAmt: 0.6, d: { xf: 0.42, sy: 0.02, sr: 0.001 }, m: { xf: 0, sy: 0.25, sr: 0.001 } },
   { ...TWILIGHT, sun: '#E9E2CC', alt: 0.4, veil: 0.6, mistAmt: 0.6, d: { xf: 0.72, sy: 0.33, sr: 0.03 }, m: { xf: 0.55, sy: 0.38, sr: 0.025 } },
   { ...NIGHT, sun: '#F1EAD4', alt: 0.35, veil: 0.03, mistAmt: 0.5, d: { xf: 0.4, sy: 0.3, sr: 0.045 }, m: { xf: 0.4, sy: 0.34, sr: 0.04 } },
