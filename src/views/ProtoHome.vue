@@ -288,7 +288,13 @@
           </h2>
           <p class="rv" style="--d: 80ms">{{ cta.lede }}</p>
           <div class="cta-btns rv" style="--d: 160ms">
-            <a class="btn solid" :href="brand.line || '#contact'" :title="brand.line ? '' : 'LINE 官方帳號連結待補'">{{ cta.line }}</a>
+            <a
+              class="btn solid"
+              :href="igMessage || '#contact'"
+              :target="igMessage ? '_blank' : null"
+              rel="noopener"
+              :title="igMessage ? '' : 'IG 帳號待補'"
+            >{{ cta.instagram }}</a>
             <a class="btn" :href="brand.facebook" target="_blank" rel="noopener">{{ cta.facebook }}</a>
           </div>
         </div>
@@ -305,6 +311,9 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { brand, hero, intro, teas, selling, menu, story, brew, cta } from '../data/homeContent'
+
+// IG 私訊連結：填了帳號才會有，點下去直接開啟與該帳號的對話
+const igMessage = brand.instagram ? `https://ig.me/m/${brand.instagram}` : ''
 
 // 網站可能放在子路徑（例如 GitHub Pages 的 /專案名/），圖片路徑一律經過這裡
 const asset = (path) => import.meta.env.BASE_URL + path.replace(/^\//, '')

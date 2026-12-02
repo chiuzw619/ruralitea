@@ -6,7 +6,7 @@ export const brand = {
   latin: 'RuraliTea',
   place: '南投鹿谷',
   facebook: 'https://www.facebook.com/RuraliTea',
-  line: '', // 待補：LINE 官方帳號連結
+  instagram: '', // 待補：IG 帳號（只填帳號名稱，不含 @ 和網址），例如 'ruralitea'
 }
 
 export const hero = {
@@ -172,6 +172,6 @@ export const brew = {
 export const cta = {
   title: ['找一款，', '屬於你的丘山。'],
   lede: '不確定喝哪款？跟我們說你平常喝什麼、預算多少，我們幫你挑。',
-  line: 'LINE 問我們',
+  instagram: 'IG 私訊',
   facebook: 'Facebook',
 }
