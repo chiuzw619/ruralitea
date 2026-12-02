@@ -153,12 +153,18 @@ export function createMountainScene(canvas, { calm = false, onFrame } = {}) {
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 }
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-    w = canvas.clientWidth; h = canvas.clientHeight
-    if (!w || !h) return
-    canvas.width = Math.round(w * dpr)
-    canvas.height = Math.round(h * dpr)
-    gl.viewport(0, 0, canvas.width, canvas.height)
+    const nw = canvas.clientWidth, nh = canvas.clientHeight
+    if (!nw || !nh) return
+    // 手機螢幕畫素密度高，但水墨畫面本來就柔，用低一點的解析度換順暢的捲動
+    const dpr = Math.min(window.devicePixelRatio || 1, nw < 820 ? 1.25 : 1.5)
+    const bw = Math.round(nw * dpr), bh = Math.round(nh * dpr)
+    w = nw; h = nh
+    // 尺寸沒變就不要動畫布：重設寬高會清空畫面，手機網址列收合時會因此閃一下
+    if (canvas.width === bw && canvas.height === bh) return
+    canvas.width = bw
+    canvas.height = bh
+    gl.viewport(0, 0, bw, bh)
+    if (!first) tick(0, 0)   // 立刻補畫一格，不留空白
   }
 
   function setTarget(s) {

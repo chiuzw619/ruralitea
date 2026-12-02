@@ -459,6 +459,9 @@ let sections = []
 let observer = null
 let storyEl = null
 
+// 畫面高度以畫布為準（固定的最大可視高度），不跟著手機網址列的收合變動
+const viewH = () => canvas.value?.clientHeight || window.innerHeight
+
 function measure() {
   centers = sections.map((el) => {
     const r = el.getBoundingClientRect()
@@ -469,7 +472,8 @@ function measure() {
 
 function update() {
   if (!centers.length) return
-  const y = window.scrollY + window.innerHeight / 2
+  const vh = viewH()
+  const y = window.scrollY + vh / 2
   let i = 0
   while (i < centers.length - 2 && y >= centers[i + 1]) i++
   let t = Math.min(1, Math.max(0, (y - centers[i]) / (centers[i + 1] - centers[i])))
@@ -493,7 +497,7 @@ function update() {
 
   // 關於丘山：讀到哪裡，圓窗就換到哪個時辰
   const st = storyEl?.getBoundingClientRect()
-  if (st) lakeIndex.value = Math.max(0, Math.min(2, Math.floor(((window.innerHeight * 0.5 - st.top) / st.height) * 3)))
+  if (st) lakeIndex.value = Math.max(0, Math.min(2, Math.floor(((vh * 0.5 - st.top) / st.height) * 3)))
 
   scene?.setTarget(state)
 }
@@ -576,9 +580,12 @@ onUnmounted(() => {
 
 .stage {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  /* 用「最大可視高度」：手機網址列收合、展開時畫布高度不變，山水才不會跟著縮放跳動 */
+  height: 100vh;
+  height: 100lvh;
   z-index: 0;
   pointer-events: none;
   opacity: 0;
