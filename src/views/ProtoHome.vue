@@ -318,8 +318,8 @@
           </h2>
           <p class="rv" style="--d: 80ms">{{ cta.lede }}</p>
           <div class="cta-btns rv" style="--d: 160ms">
-            <a class="btn solid" :href="`https://www.instagram.com/${brand.instagram}/`" target="_blank" rel="noopener">{{ cta.instagram }}</a>
-            <a class="btn" :href="brand.facebook" target="_blank" rel="noopener">{{ cta.facebook }}</a>
+            <a class="btn solid" :href="leaveLine(`https://www.instagram.com/${brand.instagram}/`)" target="_blank" rel="noopener">{{ cta.instagram }}</a>
+            <a class="btn" :href="leaveLine(brand.facebook)" target="_blank" rel="noopener">{{ cta.facebook }}</a>
           </div>
         </div>
       </section>
@@ -339,7 +339,16 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { brand, hero, intro, teas, selling, inquiry, menu, story, brew, cta } from '../data/homeContent'
 
 // IG 私訊連結：填了帳號才會有，點下去直接開啟與該帳號的對話
-const igMessage = brand.instagram ? `https://ig.me/m/${brand.instagram}` : ''
+// LINE 的內建瀏覽器開不了 Facebook、Instagram 的私訊（會顯示「瀏覽器不受支援」）。
+// LINE 認得網址上的 openExternalBrowser=1：看到就改用手機的預設瀏覽器開，
+// 系統再把 m.me、ig.me 這類連結交給對應的 App。其他瀏覽器不受影響。
+function leaveLine(url, ua = navigator.userAgent) {
+  if (!/\bLine\//i.test(ua)) return url
+  return url + (url.includes('?') ? '&' : '?') + 'openExternalBrowser=1'
+}
+if (import.meta.env.DEV) window.__leaveLine = leaveLine
+
+const igMessage = brand.instagram ? leaveLine(`https://ig.me/m/${brand.instagram}`) : ''
 
 // 這款茶目前要顯示的售價與包裝：有茶包、且切到「茶包」時用茶包的，否則用茶葉的
 const offer = (tea) =>
@@ -357,7 +366,7 @@ function inquiryText(tea) {
 }
 
 // Messenger 可以直接把訊息帶進對話框
-const messengerLink = (tea) => `https://m.me/${brand.messenger}?text=${encodeURIComponent(inquiryText(tea))}`
+const messengerLink = (tea) => leaveLine(`https://m.me/${brand.messenger}?text=${encodeURIComponent(inquiryText(tea))}`)
 
 // IG 不能預先填字，所以先複製到剪貼簿，再開啟私訊，客人貼上即可
 const toast = ref(false)
