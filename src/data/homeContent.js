@@ -7,6 +7,7 @@ export const brand = {
   place: '南投鹿谷',
   facebook: 'https://www.facebook.com/RuraliTea',
   instagram: 'ruralitea', // IG 帳號名稱（不含 @ 和網址）
+  messenger: 'RuraliTea', // Facebook 粉專的用戶名稱，用來開啟 Messenger
 }
 
 export const hero = {
@@ -30,10 +31,27 @@ export const intro = {
   ],
 }
 
+// 每款茶底下的詢問按鈕
+// template 裡的 {item} 會換成茶名（阿薩姆會加上茶葉或茶包），{price} 會換成售價
+export const inquiry = {
+  template: '你好，我想詢問「{item}」{price}。',
+  ig: 'IG 私訊詢問',
+  messenger: 'Facebook 私訊',
+  hint: '點 IG 會先幫你複製詢問內容，到對話框貼上即可；Facebook 私訊會直接帶好。',
+  copied: '已複製詢問內容，到 IG 對話框貼上即可',
+}
+
 // 包裝與計價方式
 export const selling = {
   unit: '半斤',
   pack: '四兩一包，兩包為半斤',
+  labels: { price: '商品售價', pack: '包裝規格' }, // 每款茶規格表最後兩列的欄位名稱
+  // 包裝的圖示：一個小茶袋代表一包四兩；unit 是販售單位，會以深色標示
+  packs: [
+    { label: '四兩', grams: '150g', count: 1 },
+    { label: '半斤', grams: '300g', count: 2, unit: true },
+    { label: '一斤', grams: '600g', count: 4 },
+  ],
   ask: '歡迎詢問',
 }
 
@@ -44,7 +62,7 @@ export const teas = [
     id: 'aged30', no: '壹', name: '三十年老茶', kind: '老茶', roman: 'Aged Tea · 30 Years',
     hook: '三十年前封存的茶，等的是今天這一泡。',
     desc: '存放三十年的老茶。火氣退盡，茶湯醇厚溫潤，喝得到時間。', // 待確認
-    specs: [['年份', '三十年'], ['風味', '陳香　醇厚　溫潤']], // 待確認：風味
+    specs: [['陳放年份', '三十年'], ['茶品類型', '陳年老茶'], ['風味', '陳香　醇厚　溫潤']], // 待確認：風味
     price: 3000, // 每斤 6,000
     look: { liquor: '#5E220A' },
   },
@@ -52,15 +70,15 @@ export const teas = [
     id: 'aged20', no: '貳', name: '二十年老茶', kind: '老茶', roman: 'Aged Tea · 20 Years',
     hook: '剛好的年紀，老茶的入門。',
     desc: '存放二十年的老茶。保有茶的甜，也多了陳放後的圓潤。', // 待確認
-    specs: [['年份', '二十年'], ['風味', '陳香　甘甜　圓潤']], // 待確認：風味
+    specs: [['陳放年份', '二十年'], ['茶品類型', '陳年老茶'], ['風味', '陳香　甘甜　圓潤']], // 待確認：風味
     price: 1500, // 每斤 3,000
     look: { liquor: '#8A3A10' },
   },
   {
     id: 'lishan', no: '參', name: '梨山烏龍', kind: '清香', roman: 'Lishan Oolong',
-    hook: '高山的冷，養出來的甜。',
-    desc: '梨山高海拔茶區的清香烏龍。茶湯細緻，帶花果香。', // 待確認
-    specs: [['產地', '梨山'], ['做法', '清香烏龍']],
+    hook: '高山孕育，清香甘韻。',
+    desc: '來自梨山高海拔茶區，茶湯細緻清甜，帶有淡雅花果香。',
+    specs: [['茶葉產地', '梨山'], ['茶品類型', '清香型烏龍茶']],
     price: 1750, // 每斤 3,500
     look: { liquor: '#D2CD5A' },
   },
@@ -68,7 +86,7 @@ export const teas = [
     id: 'shanlinxi', no: '肆', name: '杉林溪烏龍', kind: '清香', roman: 'Shanlinxi Oolong',
     hook: '雲霧裡長大的茶。',
     desc: '杉林溪茶區的清香烏龍。清爽、乾淨，帶山林的氣息。', // 待確認
-    specs: [['產地', '杉林溪'], ['做法', '清香烏龍']],
+    specs: [['茶葉產地', '杉林溪'], ['茶品類型', '清香型烏龍茶']],
     price: 1250, // 每斤 2,500
     look: { liquor: '#BFC457' },
   },
@@ -76,7 +94,7 @@ export const teas = [
     id: 'dongding', no: '伍', name: '凍頂烏龍', kind: '焙火蜜香', roman: 'Dongding Oolong',
     hook: '鹿谷在地的味道。',
     desc: '凍頂的焙火蜜香烏龍。焙火帶出熟香，尾韻有蜜甜。', // 待確認
-    specs: [['產地', '凍頂'], ['做法', '焙火蜜香烏龍']],
+    specs: [['茶葉產地', '凍頂'], ['茶品類型', '焙火蜜香型烏龍茶']],
     price: 750, // 每斤 1,500
     look: { liquor: '#C9801A' },
   },
@@ -84,9 +102,11 @@ export const teas = [
     id: 'assam', no: '陸', name: '阿薩姆紅茶', kind: '紅茶', roman: 'Assam Black Tea',
     hook: '每天都能喝的那一杯。',
     desc: '全發酵的阿薩姆紅茶，茶味厚實。單喝或加鮮奶都好。', // 待確認
-    specs: [['型態', '茶葉、茶包']],
-    price: null, // 待補：售價
+    specs: [['茶品類型', '阿薩姆紅茶'], ['商品型態', '茶葉、茶包']],
+    price: null, // 待補：茶葉的半斤售價
     forms: { leaf: '茶葉', bag: '茶包' }, // 這款同時有茶葉與茶包
+    // 茶包的售價與包裝（選「茶包」時顯示）
+    bag: { unit: '盒', price: 350, pack: '30 入／盒', menuUnit: '茶包一盒', box: true },
     bagNote: '茶包：一包一杯，辦公室、外出都方便。',
     look: { liquor: '#9E2A12' },
   },
@@ -96,11 +116,12 @@ export const teas = [
 export const menu = {
   shop: '丘山茗坊',
   title: '茶單',
-  lede: '四兩一包，以半斤為單位販售。紙上為半斤售價，點任一味可看詳細。',
+  lede: '茶葉四兩一包，以半斤為單位販售，紙上為半斤售價；茶包一盒三十入。點任一味可看詳細。',
   closing: '右六味，以滾水沖之，不拘時候，慢飲。', // 仿藥單的結語，可自行改寫
   sign: '鹿谷麒麟潭畔　丘山謹具',
   stamp: '丘山',
   ask: '價洽',
+  leafAsk: '茶葉價洽',
 }
 
 // lede 與 closing：每個項目是一段，段內用 \n 換行；beats 的 body 每個項目是一段
@@ -172,6 +193,6 @@ export const brew = {
 export const cta = {
   title: ['找一款，', '屬於你的丘山。'],
   lede: '不確定喝哪款？跟我們說你平常喝什麼、預算多少，我們幫你挑。',
-  instagram: 'IG 私訊',
+  instagram: 'Instagram',
   facebook: 'Facebook',
 }

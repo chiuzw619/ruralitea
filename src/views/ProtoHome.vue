@@ -135,16 +135,44 @@
               <dd>{{ value }}</dd>
             </div>
             <div>
-              <dt>售價</dt>
-              <dd v-if="tea.price" class="price">{{ selling.unit }}<b>NT$ {{ tea.price.toLocaleString() }}</b></dd>
+              <dt>{{ selling.labels.price }}</dt>
+              <dd v-if="offer(tea).price" class="price"><b>NT$ {{ offer(tea).price.toLocaleString() }}</b>／{{ offer(tea).unit }}</dd>
               <dd v-else>{{ selling.ask }}</dd>
             </div>
             <div>
-              <dt>包裝</dt>
-              <dd>{{ selling.pack }}</dd>
+              <dt>{{ selling.labels.pack }}</dt>
+              <!-- 茶包：一個盒子 -->
+              <dd v-if="offer(tea).box" class="packs">
+                <span class="pk on">
+                  <span class="ic">
+                    <svg class="box" viewBox="0 0 30 22" aria-hidden="true">
+                      <path d="M3 8h24v12H3zM3 8l3.5-5h17L27 8M12 8v4.5h6V8" />
+                    </svg>
+                  </span>
+                  <b>{{ offer(tea).pack }}</b>
+                </span>
+              </dd>
+              <!-- 茶葉：一個小茶袋是一包四兩，兩包半斤，四包一斤 -->
+              <dd v-else class="packs" role="img" :aria-label="selling.pack">
+                <span v-for="p in selling.packs" :key="p.label" class="pk" :class="{ on: p.unit }">
+                  <span class="ic">
+                    <svg v-for="n in p.count" :key="n" class="pouch" viewBox="0 0 16 22" aria-hidden="true">
+                      <path d="M2.5 2.5h11v17h-11zM2.5 5.5h11M5.5 10h5v4.5h-5z" />
+                    </svg>
+                  </span>
+                  <b>{{ p.label }}</b>
+                  <small>{{ p.grams }}</small>
+                </span>
+              </dd>
             </div>
           </dl>
-          <a href="#contact" class="btn rv" style="--d: 300ms">詢問這款茶<i>→</i></a>
+          <div class="asks rv" style="--d: 300ms">
+            <a class="btn solid" :href="igMessage || '#contact'" :target="igMessage ? '_blank' : null" rel="noopener" @click="copyInquiry(tea)">
+              {{ inquiry.ig }}<i>→</i>
+            </a>
+            <a class="btn" :href="messengerLink(tea)" target="_blank" rel="noopener">{{ inquiry.messenger }}</a>
+            <p>{{ inquiry.hint }}</p>
+          </div>
         </article>
       </section>
 
@@ -161,9 +189,11 @@
                 <span class="n">{{ tea.name }}</span>
                 <span class="dose">
                   <span>{{ tea.kind }}</span>
-                  <span>{{ tea.price ? selling.unit + capital(tea.price) : menu.ask }}</span>
+                  <span v-if="tea.price">{{ selling.unit + capital(tea.price) }}</span>
+                  <span v-else>{{ tea.bag ? menu.leafAsk : menu.ask }}</span>
+                  <span v-if="tea.bag">{{ tea.bag.menuUnit + capital(tea.bag.price) }}</span>
                 </span>
-                <span class="num" v-if="tea.price">NT$ {{ tea.price.toLocaleString() }}</span>
+                <span class="num" v-if="tea.price || tea.bag">NT$ {{ (tea.price || tea.bag.price).toLocaleString() }}</span>
               </a>
               <div class="col sign">
                 <span>{{ menu.closing }}</span>
@@ -288,18 +318,14 @@
           </h2>
           <p class="rv" style="--d: 80ms">{{ cta.lede }}</p>
           <div class="cta-btns rv" style="--d: 160ms">
-            <a
-              class="btn solid"
-              :href="igMessage || '#contact'"
-              :target="igMessage ? '_blank' : null"
-              rel="noopener"
-              :title="igMessage ? '' : 'IG 帳號待補'"
-            >{{ cta.instagram }}</a>
+            <a class="btn solid" :href="`https://www.instagram.com/${brand.instagram}/`" target="_blank" rel="noopener">{{ cta.instagram }}</a>
             <a class="btn" :href="brand.facebook" target="_blank" rel="noopener">{{ cta.facebook }}</a>
           </div>
         </div>
       </section>
     </main>
+
+    <p class="toast" :class="{ on: toast }" role="status" aria-live="polite">{{ inquiry.copied }}</p>
 
     <footer class="foot">
       <span>© 2026 {{ brand.name }} {{ brand.latin }} · {{ brand.place }}</span>
@@ -310,10 +336,53 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { brand, hero, intro, teas, selling, menu, story, brew, cta } from '../data/homeContent'
+import { brand, hero, intro, teas, selling, inquiry, menu, story, brew, cta } from '../data/homeContent'
 
 // IG 私訊連結：填了帳號才會有，點下去直接開啟與該帳號的對話
 const igMessage = brand.instagram ? `https://ig.me/m/${brand.instagram}` : ''
+
+// 這款茶目前要顯示的售價與包裝：有茶包、且切到「茶包」時用茶包的，否則用茶葉的
+const offer = (tea) =>
+  tea.bag && form.value === 'bag'
+    ? tea.bag
+    : { unit: selling.unit, price: tea.price, pack: selling.pack }
+
+// 詢問訊息：依茶款（阿薩姆再依茶葉／茶包）帶入品名與售價
+function inquiryText(tea) {
+  const o = offer(tea)
+  const item = tea.name + (tea.forms ? `（${tea.forms[form.value]}）` : '')
+  const unit = o.unit === '盒' ? '一盒' : o.unit
+  const price = o.price ? `，${unit} NT$ ${o.price.toLocaleString()}` : ''
+  return inquiry.template.replace('{item}', item).replace('{price}', price)
+}
+
+// Messenger 可以直接把訊息帶進對話框
+const messengerLink = (tea) => `https://m.me/${brand.messenger}?text=${encodeURIComponent(inquiryText(tea))}`
+
+// IG 不能預先填字，所以先複製到剪貼簿，再開啟私訊，客人貼上即可
+const toast = ref(false)
+let toastTimer = 0
+function copyInquiry(tea) {
+  const text = inquiryText(tea)
+  let ok = false
+  try {
+    // 同步複製：在分頁切走之前就完成，手機上比較可靠
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.setAttribute('readonly', '')
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;'
+    document.body.appendChild(ta)
+    ta.select()
+    ta.setSelectionRange(0, text.length)
+    ok = document.execCommand('copy')
+    ta.remove()
+  } catch { /* 改用下面的方式 */ }
+  if (!ok) navigator.clipboard?.writeText(text).catch(() => {})
+  if (import.meta.env.DEV) window.__lastInquiry = text
+  toast.value = true
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { toast.value = false }, 6000)
+}
 
 // 網站可能放在子路徑（例如 GitHub Pages 的 /專案名/），圖片路徑一律經過這裡
 const asset = (path) => import.meta.env.BASE_URL + path.replace(/^\//, '')
@@ -655,6 +724,26 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.4; lett
 .btn:hover i { transform: translateX(5px); }
 .btn.solid { background: var(--ink); color: var(--paper); }
 .btn.solid:hover { opacity: 0.85; }
+.asks { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.asks .btn { padding: 0.75rem 1.2rem 0.75rem 1.5rem; letter-spacing: 0.24em; gap: 0.8rem; }
+.asks p { flex-basis: 100%; margin-top: 0.3rem; font-size: 0.76rem; line-height: 1.7; letter-spacing: 0.06em; color: var(--faint); }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 2rem;
+  z-index: 30;
+  transform: translate(-50%, 1rem);
+  max-width: calc(100vw - 2rem);
+  padding: 0.7rem 1.4rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
 a:focus-visible, button:focus-visible { outline: 1px solid var(--ink); outline-offset: 5px; }
 
 .rv { opacity: 0; transform: translateY(18px); transition: opacity 1.1s ease var(--d, 0ms), transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms); }
@@ -741,10 +830,20 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--ink); outline-o
 .forms p { flex-basis: 100%; margin-top: 0.8rem; font-size: 0.86rem; color: var(--mute); }
 
 .spec { border-top: 1px solid var(--line); margin-bottom: 2.2rem; }
-.spec > div { display: grid; grid-template-columns: 4.2rem 1fr; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
-.spec dt { font-size: 0.74rem; letter-spacing: 0.4em; color: var(--accent); }
+.spec > div { display: grid; grid-template-columns: 5.6rem 1fr; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+.spec dt { font-size: 0.74rem; letter-spacing: 0.24em; color: var(--accent); }
 .spec dd { font-family: var(--serif); font-weight: 500; font-size: 0.94rem; letter-spacing: 0.14em; }
-.spec .price b { font-family: var(--latin); font-weight: 500; font-size: 1.35rem; letter-spacing: 0.04em; margin-left: 0.9rem; }
+.packs { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding: 0.35rem 0.6rem 0.2rem 0; }
+.pk { display: grid; justify-items: center; text-align: center; gap: 0.1rem; color: var(--faint); }
+.pk:only-child { justify-items: start; text-align: left; }
+.pk.on { color: var(--ink); }
+.pk .ic { display: flex; align-items: flex-end; gap: 3px; height: 1.7rem; margin-bottom: 0.25rem; }
+.pk svg { fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+.pk .pouch { width: 1.15rem; height: 1.58rem; }
+.pk .box { width: 2.3rem; height: 1.7rem; }
+.pk b { font-weight: 500; font-size: 0.82rem; letter-spacing: 0.16em; line-height: 1.5; }
+.pk small { font-family: var(--latin); font-size: 0.8rem; letter-spacing: 0.04em; line-height: 1.2; }
+.spec .price b { font-family: var(--latin); font-weight: 500; font-size: 1.35rem; letter-spacing: 0.04em; margin-right: 0.15rem; }
 
 /* ---------- 茶單：一張手寫的紙 ---------- */
 .story h2, .brew h2 { font-size: clamp(1.8rem, 3.4vw, 3rem); line-height: 1.6; margin-bottom: 1.8rem; }
@@ -926,6 +1025,9 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--ink); outline-o
   .spec { margin-bottom: 1.3rem; }
   .spec > div { padding: 0.35rem 0; }
   .btn { padding: 0.6rem 1.2rem 0.6rem 1.5rem; }
+  .asks .btn { padding: 0.6rem 0.9rem 0.6rem 1.1rem; letter-spacing: 0.16em; }
+  .asks p { font-size: 0.72rem; }
+  .toast { bottom: 1.2rem; letter-spacing: 0.06em; text-align: center; }
 
   .sec-lede { margin-bottom: 2.5rem; }
   .story { padding-bottom: 4rem; }
