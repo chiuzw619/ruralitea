@@ -6,7 +6,7 @@ export const brand = {
   latin: 'RuraliTea',
   place: '南投鹿谷',
   facebook: 'https://www.facebook.com/RuraliTea',
-  instagram: '', // 待補：IG 帳號（只填帳號名稱，不含 @ 和網址），例如 'ruralitea'
+  instagram: 'ruralitea', // IG 帳號名稱（不含 @ 和網址）
 }
 
 export const hero = {
