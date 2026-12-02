@@ -458,17 +458,42 @@ let centers = []
 let sections = []
 let observer = null
 let storyEl = null
+let lastPaper = ''
+let lastSky = ''
+let lastR = ''
 
-// 畫面高度以畫布為準（固定的最大可視高度），不跟著手機網址列的收合變動
-const viewH = () => canvas.value?.clientHeight || window.innerHeight
+// 畫面高度在載入時定下來。手機上（尤其 LINE、IG 的內建瀏覽器）捲動時工具列會收合，
+// 整個網頁的可視高度跟著變；如果版面跟著變，每一區的高度都會改，畫面就會閃和跳。
+// 所以：觸控裝置只在寬度改變（例如轉橫向）時才重新量高度。
+let frozenW = 0
+let frozenH = 0
+function syncViewport() {
+  const w = window.innerWidth, h = window.innerHeight
+  const touch = window.matchMedia('(pointer: coarse)').matches
+  if (frozenW && touch && w === frozenW) return false
+  if (w === frozenW && h === frozenH) return false
+  frozenW = w
+  frozenH = h
+  const el = root.value
+  el.style.setProperty('--vh', `${h}px`)
+  // 背景畫布多留一段，工具列收起來時底下也有畫面，不必再調整大小
+  el.style.setProperty('--vh-stage', `${touch ? h + 120 : h}px`)
+  return true
+}
+const viewH = () => frozenH || window.innerHeight
 
-function measure() {
+// force：內容高度可能變了（例如字體載入完成），即使視窗沒變也要重新量各區位置
+function measure(force = false) {
+  if (!syncViewport() && centers.length && !force) return update()
+  scene?.resize()
   centers = sections.map((el) => {
     const r = el.getBoundingClientRect()
     return r.top + window.scrollY + r.height / 2
   })
   update()
 }
+
+const onResize = () => measure()
 
 function update() {
   if (!centers.length) return
@@ -490,8 +515,10 @@ function update() {
   if (stacked) state.veil = Math.min(1, state.veil + 0.05)
 
   const el = root.value
-  el.style.setProperty('--paper', css(state.mist))
-  el.style.setProperty('--sky', css(state.skyT))
+  // 顏色沒變就不要寫：這兩個變數牽動整頁的漸層，每寫一次整頁都要重畫
+  const paper = css(state.mist), skyTop = css(state.skyT)
+  if (paper !== lastPaper) { el.style.setProperty('--paper', paper); lastPaper = paper }
+  if (skyTop !== lastSky) { el.style.setProperty('--sky', skyTop); lastSky = skyTop }
   dark.value = lum(state.mist) < 0.3
   activeTea.value = (t < 0.5 ? a : b).tea ?? -1
 
@@ -506,7 +533,8 @@ function placeBag({ x, y, r }) {
   const el = bagEl.value
   if (!el) return
   el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-  el.style.setProperty('--r', `${r.toFixed(1)}px`)
+  const rr = `${r.toFixed(1)}px`
+  if (rr !== lastR) { el.style.setProperty('--r', rr); lastR = rr }
 }
 
 onMounted(async () => {
@@ -514,8 +542,8 @@ onMounted(async () => {
   storyEl = root.value.querySelector('#story')
   measure()
   window.addEventListener('scroll', update, { passive: true })
-  window.addEventListener('resize', measure)
-  document.fonts?.ready.then(measure)
+  window.addEventListener('resize', onResize)
+  document.fonts?.ready.then(() => measure(true))
 
   observer = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
@@ -539,7 +567,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('scroll', update)
-  window.removeEventListener('resize', measure)
+  window.removeEventListener('resize', onResize)
   observer?.disconnect()
   scene?.dispose()
 })
@@ -575,7 +603,6 @@ onUnmounted(() => {
   --faint: rgb(239 233 217 / 0.5);
   --accent: #d2b97f;
   --line: rgb(239 233 217 / 0.24);
-  font-weight: 300;
 }
 
 .stage {
@@ -583,9 +610,8 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   width: 100%;
-  /* 用「最大可視高度」：手機網址列收合、展開時畫布高度不變，山水才不會跟著縮放跳動 */
-  height: 100vh;
-  height: 100lvh;
+  /* 高度由程式在載入時定下來，之後不隨 App 內建瀏覽器的工具列收合而變 */
+  height: var(--vh-stage, 100vh);
   z-index: 0;
   pointer-events: none;
   opacity: 0;
@@ -695,13 +721,11 @@ main { position: relative; z-index: 2; }
 
 /* ---------- Shared ---------- */
 .stop {
-  min-height: 100vh;
-  min-height: 100svh;
+  min-height: var(--vh, 100vh);
   display: flex;
   padding: 8rem var(--pad) 6rem;
 }
 h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.4; letter-spacing: 0.14em; text-wrap: balance; }
-.dark h1, .dark h2, .dark h3 { font-weight: 500; }
 .eyebrow {
   display: flex;
   align-items: center;
@@ -758,7 +782,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--ink); outline-o
 .rv.in { opacity: 1; transform: none; }
 
 /* ---------- Hero ---------- */
-.hero { align-items: flex-start; position: relative; padding-top: 22vh; }
+.hero { align-items: flex-start; position: relative; padding-top: calc(var(--vh, 100vh) * 0.22); }
 .hero-copy { max-width: 34rem; }
 .hero h1 { font-size: clamp(2.2rem, 4.6vw, 4.3rem); letter-spacing: 0.18em; margin-bottom: 2rem; }
 .lede { color: var(--mute); margin-bottom: 2.8rem; }
@@ -876,7 +900,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--ink); outline-o
   display: flex;
   flex-direction: column;          /* 直書：欄由右往左排 */
   width: 100%;
-  height: clamp(24rem, 62vh, 31rem);
+  height: clamp(24rem, calc(var(--vh, 100vh) * 0.62), 31rem);
   border: 1.5px solid var(--red);
   box-shadow: inset 0 0 0 3px #fbf7ec, inset 0 0 0 4px rgb(168 57 43 / 0.55);
   padding: 5px;
@@ -941,9 +965,9 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--ink); outline-o
 .closing { white-space: pre-line; padding-top: 3rem; border-top: 1px solid var(--line); font-family: var(--serif); font-size: 1.1rem; letter-spacing: 0.24em; line-height: 2.2; }
 
 /* 圓窗：像月洞門，窗外是真的麒麟潭；下緣化進霧裡，和背景的山水接在一起 */
-.lake { grid-column: 2; grid-row: 1; position: sticky; top: 0; height: 100vh; margin-top: -8rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; }
+.lake { grid-column: 2; grid-row: 1; position: sticky; top: 0; height: var(--vh, 100vh); margin-top: -8rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; }
 .lake-window {
-  --size: min(38vw, 68vh);
+  --size: min(38vw, calc(var(--vh, 100vh) * 0.68));
   position: relative;
   width: var(--size);
   height: var(--size);
@@ -993,7 +1017,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--ink); outline-o
 .ways p:last-child { color: var(--mute); font-size: 0.92rem; }
 
 /* ---------- CTA ---------- */
-.cta { flex-direction: column; align-items: center; text-align: center; padding-top: 24vh; }
+.cta { flex-direction: column; align-items: center; text-align: center; padding-top: calc(var(--vh, 100vh) * 0.24); }
 .cta h2 { font-size: clamp(1.9rem, 3.8vw, 3.3rem); margin-bottom: 1.4rem; }
 .cta-copy > p { color: var(--mute); margin-bottom: 2.6rem; }
 .cta-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
@@ -1041,7 +1065,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--ink); outline-o
   .story { padding-bottom: 4rem; }
   .story-grid { display: block; }
   .lake { position: sticky; top: 0; z-index: 1; height: auto; margin: -6rem -1.5rem 1.5rem; padding: 4.6rem 0 3rem; gap: 0.8rem; background: linear-gradient(var(--paper) calc(100% - 2.2rem), transparent); }
-  .lake-window { --size: min(60vw, 31vh); }
+  .lake-window { --size: min(60vw, calc(var(--vh, 100vh) * 0.31)); }
   .lake-cap { font-size: 0.68rem; gap: 0.8rem; letter-spacing: 0.4em; }
   .beats li { padding: 1.8rem 0 2.2rem; }
   .beats h3 { font-size: 1.2rem; margin-bottom: 0.8rem; }
@@ -1068,7 +1092,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--ink); outline-o
   .photos { gap: 0.5rem; margin-bottom: 2.5rem; }
   .brand .mark { height: 1.8rem; width: 1.8rem; }
   .brew h2 { margin-bottom: 2rem; }
-  .cta { padding-top: 30vh; }
+  .cta { padding-top: calc(var(--vh, 100vh) * 0.3); }
   .foot { flex-direction: column; align-items: center; gap: 0.2rem; padding: 1.2rem 1.4rem 1.6rem; }
 }
 
